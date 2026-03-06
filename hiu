@@ -1,22 +1,37 @@
 local VividLib = {
     Flags = {},
     Theme = {
-        Background = Color3.fromRGB(15, 15, 22), 
-        Accent = Color3.fromRGB(160, 100, 255),  
-        Text = Color3.fromRGB(255, 255, 255),    
-        SecondaryText = Color3.fromRGB(160, 160, 170),
-        Element = Color3.fromRGB(30, 30, 42), 
-        CornerRadius = UDim.new(0, 10)           
+        Background = Color3.fromRGB(10, 10, 15), 
+        Accent = Color3.fromRGB(160, 100, 255),
+        Text = Color3.fromRGB(255, 255, 255),
+        SecondaryText = Color3.fromRGB(180, 180, 190),
+        GlassTransparency = 0.50,
+        CornerRadius = UDim.new(0, 12)
     }
 }
 
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 local CoreGui = game:GetService("CoreGui")
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
 
--- UI Helper Functions
+-- UI Utilities
+local function Ripple(obj)
+    task.spawn(function()
+        local mouse = UserInputService:GetMouseLocation()
+        local circle = Instance.new("ImageLabel", obj)
+        circle.BackgroundTransparency = 1; circle.Image = "rbxassetid://266543268"; circle.ImageColor3 = Color3.new(1,1,1); circle.ImageTransparency = 0.8
+        circle.AnchorPoint = Vector2.new(0.5, 0.5)
+        local x, y = mouse.X - obj.AbsolutePosition.X, mouse.Y - obj.AbsolutePosition.Y
+        circle.Position = UDim2.new(0, x, 0, y)
+        local size = math.max(obj.AbsoluteSize.X, obj.AbsoluteSize.Y) * 2
+        TweenService:Create(circle, TweenInfo.new(0.5, Enum.EasingStyle.QuadOut), {Size = UDim2.new(0, size, 0, size), ImageTransparency = 1}):Play()
+        task.wait(0.5); circle:Destroy()
+    end)
+end
+
 local function MakeDraggable(obj)
     local dragging, dragInput, dragStart, startPos
     obj.InputBegan:Connect(function(input)
@@ -33,85 +48,96 @@ local function MakeDraggable(obj)
     end)
 end
 
-local function Ripple(obj)
-    task.spawn(function()
-        local mouse = UserInputService:GetMouseLocation()
-        local circle = Instance.new("ImageLabel", obj)
-        circle.BackgroundTransparency = 1; circle.Image = "rbxassetid://266543268"; circle.ImageColor3 = Color3.new(1,1,1); circle.ImageTransparency = 0.8
-        
-        local x, y = mouse.X - obj.AbsolutePosition.X, mouse.Y - obj.AbsolutePosition.Y
-        circle.Position = UDim2.new(0, x, 0, y); circle.Size = UDim2.new(0, 0, 0, 0); circle.AnchorPoint = Vector2.new(0.5, 0.5)
-        
-        local size = math.max(obj.AbsoluteSize.X, obj.AbsoluteSize.Y) * 1.5
-        TweenService:Create(circle, TweenInfo.new(0.6), {Size = UDim2.new(0, size, 0, size), ImageTransparency = 1}):Play()
-        task.wait(0.6); circle:Destroy()
-    end)
-end
-
 function VividLib:CreateWindow(Config)
-    local ScreenGui = Instance.new("ScreenGui", CoreGui); ScreenGui.Name = "VividLib_UI"
-    
+    local ScreenGui = Instance.new("ScreenGui", CoreGui)
+    ScreenGui.Name = "VividV3_Extreme"
+
+    -- Main Frame
     local Main = Instance.new("Frame", ScreenGui)
-    Main.BackgroundColor3 = self.Theme.Background; Main.Size = UDim2.new(0, 550, 0, 380); Main.Position = UDim2.new(0.5, -275, 0.5, -190); Main.ClipsDescendants = true
+    Main.BackgroundColor3 = self.Theme.Background; Main.BackgroundTransparency = self.Theme.GlassTransparency
+    Main.Size = UDim2.new(0, 520, 0, 360); Main.Position = UDim2.new(0.5, -260, 0.5, -180); Main.ClipsDescendants = true
     Instance.new("UICorner", Main).CornerRadius = self.Theme.CornerRadius
-    Instance.new("UIStroke", Main).Color = self.Theme.Accent; MakeDraggable(Main)
+    local MainStroke = Instance.new("UIStroke", Main); MainStroke.Color = self.Theme.Accent; MainStroke.Transparency = 0.6; MainStroke.Thickness = 1.6
+    MakeDraggable(Main)
 
+    -- SideBar & Content Area
     local SideBar = Instance.new("Frame", Main)
-    SideBar.Size = UDim2.new(0, 160, 1, 0); SideBar.BackgroundColor3 = Color3.fromRGB(12, 12, 18)
+    SideBar.Size = UDim2.new(0, 150, 1, -70); SideBar.Position = UDim2.new(0, 10, 0, 10); SideBar.BackgroundTransparency = 1
     
-    local Title = Instance.new("TextLabel", SideBar)
-    Title.Text = Config.Name or "VIVID PRO"; Title.Size = UDim2.new(1, 0, 0, 50); Title.TextColor3 = self.Theme.Accent; Title.Font = "GothamBold"; Title.TextSize = 18; Title.BackgroundTransparency = 1
-
     local TabContainer = Instance.new("ScrollingFrame", SideBar)
-    TabContainer.Size = UDim2.new(1, -20, 1, -110); TabContainer.Position = UDim2.new(0, 10, 0, 50); TabContainer.BackgroundTransparency = 1; TabContainer.ScrollBarThickness = 0
-    local TabList = Instance.new("UIListLayout", TabContainer); TabList.Padding = UDim.new(0, 5)
+    TabContainer.Size = UDim2.new(1, 0, 1, 0); TabContainer.BackgroundTransparency = 1; TabContainer.ScrollBarThickness = 0
+    Instance.new("UIListLayout", TabContainer).Padding = UDim.new(0, 6)
 
-    local Container = Instance.new("Frame", Main)
-    Container.Position = UDim2.new(0, 170, 0, 15); Container.Size = UDim2.new(1, -185, 1, -30); Container.BackgroundTransparency = 1
+    local PageArea = Instance.new("Frame", Main)
+    PageArea.Position = UDim2.new(0, 170, 0, 15); PageArea.Size = UDim2.new(1, -185, 1, -85); PageArea.BackgroundTransparency = 1
 
-    local Logic = { CurrentTab = nil }
+    -- Bottom Display Bar
+    local BottomBar = Instance.new("Frame", Main)
+    BottomBar.Size = UDim2.new(1, -24, 0, 54); BottomBar.Position = UDim2.new(0, 12, 1, -66); BottomBar.BackgroundColor3 = Color3.new(1,1,1); BottomBar.BackgroundTransparency = 0.96
+    Instance.new("UICorner", BottomBar).CornerRadius = UDim.new(0, 10)
+    Instance.new("UIStroke", BottomBar).Color = Color3.new(1,1,1); BottomBar.UIStroke.Transparency = 0.92
+
+    local pImg = Instance.new("ImageLabel", BottomBar)
+    pImg.Size = UDim2.new(0, 38, 0, 38); pImg.Position = UDim2.new(0, 8, 0.5, -19); pImg.Image = Players:GetUserThumbnailAsync(LocalPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size420x420)
+    Instance.new("UICorner", pImg).CornerRadius = UDim.new(1, 0)
+
+    local pName = Instance.new("TextLabel", BottomBar)
+    pName.Text = LocalPlayer.DisplayName; pName.Position = UDim2.new(0, 54, 0.5, -10); pName.Size = UDim2.new(0, 200, 0, 20); pName.TextColor3 = Color3.new(1,1,1); pName.Font = "GothamBold"; pName.TextSize = 13; pName.TextXAlignment = "Left"; pName.BackgroundTransparency = 1
+
+    local fpsLab = Instance.new("TextLabel", BottomBar)
+    fpsLab.Text = "60 FPS"; fpsLab.Position = UDim2.new(1, -110, 0.5, -10); fpsLab.Size = UDim2.new(0, 100, 0, 20); fpsLab.TextColor3 = self.Theme.Accent; fpsLab.Font = "GothamBold"; fpsLab.TextSize = 12; fpsLab.TextXAlignment = "Right"; fpsLab.BackgroundTransparency = 1
+
+    task.spawn(function()
+        local lastTime = tick(); local frameCount = 0
+        RunService.RenderStepped:Connect(function()
+            frameCount = frameCount + 1
+            if tick() - lastTime >= 1 then
+                fpsLab.Text = frameCount .. " FPS"; frameCount = 0; lastTime = tick()
+            end
+        end)
+    end)
+
+    -- Tab Logic
+    local Logic = { CurrentPage = nil, CurrentTabBtn = nil, FirstTab = true }
 
     function Logic:CreateTab(Name)
         local TabBtn = Instance.new("TextButton", TabContainer)
-        TabBtn.Size = UDim2.new(1, 0, 0, 35); TabBtn.BackgroundColor3 = self.Theme.Element; TabBtn.BackgroundTransparency = 1; TabBtn.Text = Name; TabBtn.TextColor3 = VividLib.Theme.SecondaryText; TabBtn.Font = "GothamMedium"; TabBtn.TextSize = 13
-        Instance.new("UICorner", TabBtn).CornerRadius = UDim.new(0, 6)
+        TabBtn.Size = UDim2.new(1, 0, 0, 38); TabBtn.BackgroundColor3 = VividLib.Theme.Accent; TabBtn.BackgroundTransparency = 1; TabBtn.Text = "      " .. Name; TabBtn.TextColor3 = VividLib.Theme.SecondaryText; TabBtn.Font = "GothamBold"; TabBtn.TextSize = 12; TabBtn.TextXAlignment = "Left"
+        Instance.new("UICorner", TabBtn).CornerRadius = UDim.new(0, 8)
 
-        local Page = Instance.new("ScrollingFrame", Container)
+        local Indicator = Instance.new("Frame", TabBtn)
+        Indicator.Size = UDim2.new(0, 4, 0, 0); Indicator.Position = UDim2.new(0, 8, 0.5, 0); Indicator.AnchorPoint = Vector2.new(0, 0.5); Indicator.BackgroundColor3 = VividLib.Theme.Accent; Indicator.BorderSizePixel = 0
+        Instance.new("UICorner", Indicator).CornerRadius = UDim.new(1, 0)
+
+        local Page = Instance.new("ScrollingFrame", PageArea)
         Page.Size = UDim2.new(1, 0, 1, 0); Page.Visible = false; Page.BackgroundTransparency = 1; Page.ScrollBarThickness = 0
-        Instance.new("UIListLayout", Page).Padding = UDim.new(0, 8)
+        local Layout = Instance.new("UIListLayout", Page); Layout.Padding = UDim.new(0, 8)
 
-        TabBtn.MouseButton1Click:Connect(function()
-            if Logic.CurrentTab then Logic.CurrentTab.Visible = false end
-            Page.Visible = true; Logic.CurrentTab = Page
-            TweenService:Create(TabBtn, TweenInfo.new(0.3), {BackgroundTransparency = 0.5, TextColor3 = Color3.new(1,1,1)}):Play()
-        end)
+        local function Switch()
+            if Logic.CurrentPage == Page then return end
+            if Logic.CurrentTabBtn then
+                TweenService:Create(Logic.CurrentTabBtn, TweenInfo.new(0.3), {BackgroundTransparency = 1, TextColor3 = VividLib.Theme.SecondaryText}):Play()
+                TweenService:Create(Logic.CurrentTabBtn.Frame, TweenInfo.new(0.3), {Size = UDim2.new(0, 4, 0, 0)}):Play()
+            end
+            if Logic.CurrentPage then Logic.CurrentPage.Visible = false end
+            Logic.CurrentPage = Page; Logic.CurrentTabBtn = TabBtn; Page.Visible = true
+            TweenService:Create(TabBtn, TweenInfo.new(0.3), {BackgroundTransparency = 0.88, TextColor3 = Color3.new(1,1,1)}):Play()
+            TweenService:Create(Indicator, TweenInfo.new(0.3, Enum.EasingStyle.Back), {Size = UDim2.new(0, 4, 0, 20)}):Play()
+            Ripple(TabBtn)
+        end
+
+        TabBtn.MouseButton1Click:Connect(Switch)
+        if Logic.FirstTab then Logic.FirstTab = false; task.spawn(Switch) end
 
         local Elements = {}
-
         function Elements:CreateButton(txt, cb)
             local b = Instance.new("TextButton", Page)
-            b.Size = UDim2.new(1, 0, 0, 40); b.BackgroundColor3 = VividLib.Theme.Element; b.Text = "  " .. txt; b.TextColor3 = Color3.new(1,1,1); b.Font = "GothamMedium"; b.TextSize = 13; b.TextXAlignment = "Left"; b.ClipsDescendants = true
-            Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+            b.Size = UDim2.new(1, -5, 0, 42); b.BackgroundColor3 = Color3.new(1,1,1); b.BackgroundTransparency = 0.96; b.Text = "     " .. txt; b.TextColor3 = Color3.new(1,1,1); b.Font = "GothamMedium"; b.TextSize = 13; b.TextXAlignment = "Left"; b.ClipsDescendants = true
+            Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+            Instance.new("UIStroke", b).Color = Color3.new(1,1,1); b.UIStroke.Transparency = 0.94
             b.MouseButton1Click:Connect(function() Ripple(b); cb() end)
+            Page.CanvasSize = UDim2.new(0, 0, 0, Layout.AbsoluteContentSize.Y + 10)
         end
-
-        function Elements:CreateToggle(txt, def, cb)
-            local state = def
-            local t = Instance.new("TextButton", Page)
-            t.Size = UDim2.new(1, 0, 0, 40); t.BackgroundColor3 = VividLib.Theme.Element; t.Text = "  " .. txt; t.TextColor3 = Color3.new(1,1,1); t.Font = "GothamMedium"; t.TextSize = 13; t.TextXAlignment = "Left"
-            Instance.new("UICorner", t).CornerRadius = UDim.new(0, 6)
-
-            local box = Instance.new("Frame", t)
-            box.Position = UDim2.new(1, -45, 0.5, -10); box.Size = UDim2.new(0, 35, 0, 20); box.BackgroundColor3 = state and VividLib.Theme.Accent or Color3.fromRGB(50, 50, 60)
-            Instance.new("UICorner", box).CornerRadius = UDim.new(1, 0)
-            
-            t.MouseButton1Click:Connect(function()
-                state = not state
-                TweenService:Create(box, TweenInfo.new(0.3), {BackgroundColor3 = state and VividLib.Theme.Accent or Color3.fromRGB(50, 50, 60)}):Play()
-                cb(state)
-            end)
-        end
-
         return Elements
     end
     return Logic
